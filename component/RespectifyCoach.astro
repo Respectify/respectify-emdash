@@ -1,0 +1,340 @@
+---
+/**
+ * Adds Respectify coaching to EmDash's comment form.
+ *
+ * Put it once on any page that renders `<CommentForm>`:
+ *
+ * ```astro
+ * ---
+ * import { Comments, CommentForm } from "emdash/ui/comments";
+ * import RespectifyCoach from "@respectify/emdash/RespectifyCoach.astro";
+ * ---
+ * <Comments collection="posts" contentId={post.data.id} />
+ * <CommentForm collection="posts" contentId={post.data.id} />
+ * <RespectifyCoach />
+ * ```
+ *
+ * Before a comment is posted, the script asks the Respectify plugin whether it
+ * is ready. If it is not, the commenter sees what is wrong, edits, and posts
+ * again. If the check cannot run for any reason, the comment is posted as
+ * usual: the commenter never sees an error from this component.
+ */
+
+interface Props {
+	/** The plugin's slug, if it was installed under a different one. */
+	slug?: string;
+	/** Replaces the built-in English text. */
+	labels?: {
+		checking?: string;
+		heading?: string;
+		closing?: string;
+		suggestion?: string;
+		poweredBy?: string;
+	};
+}
+
+const { slug = "respectify", labels: customLabels = {} } = Astro.props;
+
+const labels = {
+	checking: customLabels.checking ?? "Checking your comment…",
+	heading: customLabels.heading ?? "Before you post",
+	closing:
+		customLabels.closing ?? "Can you edit your comment to take this into account, please?",
+	suggestion: customLabels.suggestion ?? "You could say:",
+	poweredBy: customLabels.poweredBy ?? "Powered by Respectify",
+};
+---
+
+<respectify-coach data-slug={slug} data-labels={JSON.stringify(labels)} hidden></respectify-coach>
+
+<script>
+	interface FeedbackItem {
+		quote?: string;
+		paragraphs: string[];
+		suggestion?: string;
+	}
+
+	interface Feedback {
+		summary: string;
+		items: FeedbackItem[];
+	}
+
+	interface CheckResult {
+		action: "submit" | "revise";
+		feedback?: Feedback;
+		revisionToken?: string;
+	}
+
+	interface Labels {
+		checking: string;
+		heading: string;
+		closing: string;
+		suggestion: string;
+		poweredBy: string;
+	}
+
+	const CHECK_TIMEOUT_MS = 30_000;
+	const ENDPOINT_RE = /^(.*)\/_emdash\/api\/comments\/([^/]+)\/([^/]+)\/?$/;
+	/** Forms whose current submission has already been checked. */
+	const cleared = new WeakSet<HTMLFormElement>();
+	/** The free plan counts a revision as the same comment when this is sent back. */
+	const revisionTokens = new WeakMap<HTMLFormElement, string>();
+
+	function isRecord(value: unknown): value is Record<string, unknown> {
+		return typeof value === "object" && value !== null;
+	}
+
+	function parseFeedback(value: unknown): Feedback | null {
+		if (!isRecord(value) || typeof value.summary !== "string" || !Array.isArray(value.items)) {
+			return null;
+		}
+		const items: FeedbackItem[] = [];
+		for (const raw of value.items) {
+			if (!isRecord(raw) || !Array.isArray(raw.paragraphs)) continue;
+			const item: FeedbackItem = {
+				paragraphs: raw.paragraphs.filter((p): p is string => typeof p === "string"),
+			};
+			if (typeof raw.quote === "string") item.quote = raw.quote;
+			if (typeof raw.suggestion === "string") item.suggestion = raw.suggestion;
+			items.push(item);
+		}
+		return { summary: value.summary, items };
+	}
+
+	function parseResult(value: unknown): CheckResult {
+		const data = isRecord(value) && isRecord(value.data) ? value.data : null;
+		const feedback = data ? parseFeedback(data.feedback) : null;
+		if (!data || data.action !== "revise" || !feedback) return { action: "submit" };
+		const result: CheckResult = { action: "revise", feedback };
+		if (typeof data.revisionToken === "string") result.revisionToken = data.revisionToken;
+		return result;
+	}
+
+	function el<K extends keyof HTMLElementTagNameMap>(
+		tag: K,
+		className: string,
+		text?: string,
+	): HTMLElementTagNameMap[K] {
+		const node = document.createElement(tag);
+		node.className = className;
+		if (text !== undefined) node.textContent = text;
+		return node;
+	}
+
+	function panelFor(form: HTMLFormElement): HTMLElement {
+		const existing = form.querySelector<HTMLElement>(".respectify-feedback");
+		if (existing) return existing;
+		const panel = el("div", "respectify-feedback");
+		panel.id = `${form.id || "ec-comment-form"}-respectify`;
+		panel.setAttribute("role", "group");
+		panel.tabIndex = -1;
+		panel.hidden = true;
+		// Above the comment box, so the commenter reads it and then edits.
+		const field = form.querySelector("textarea[name='body']")?.closest("label");
+		if (field) field.before(panel);
+		else form.prepend(panel);
+		return panel;
+	}
+
+	function showFeedback(form: HTMLFormElement, feedback: Feedback, labels: Labels): void {
+		const panel = panelFor(form);
+		const headingId = `${panel.id}-heading`;
+		const heading = el("p", "respectify-feedback-heading", labels.heading);
+		heading.id = headingId;
+		panel.setAttribute("aria-labelledby", headingId);
+
+		const nodes: HTMLElement[] = [heading, el("p", "respectify-feedback-summary", feedback.summary)];
+		if (feedback.items.length > 0) {
+			const list = el("ul", "respectify-feedback-items");
+			for (const item of feedback.items) {
+				const entry = el("li", "respectify-feedback-item");
+				if (item.quote) entry.append(el("q", "respectify-feedback-quote", item.quote));
+				for (const paragraph of item.paragraphs) entry.append(el("p", "", paragraph));
+				if (item.suggestion) {
+					const suggestion = el("p", "respectify-feedback-suggestion");
+					suggestion.append(el("span", "", `${labels.suggestion} `), el("em", "", item.suggestion));
+					entry.append(suggestion);
+				}
+				list.append(entry);
+			}
+			nodes.push(list);
+		}
+		nodes.push(el("p", "respectify-feedback-closing", labels.closing));
+
+		const credit = el("a", "respectify-feedback-credit", labels.poweredBy);
+		credit.href = "https://respectify.ai";
+		credit.rel = "noopener";
+		nodes.push(credit);
+
+		panel.replaceChildren(...nodes);
+		panel.hidden = false;
+
+		const textarea = form.querySelector<HTMLTextAreaElement>("textarea[name='body']");
+		textarea?.setAttribute("aria-describedby", panel.id);
+		// Focus moves to the feedback so a screen reader reads it and keyboard
+		// users land just above the comment box.
+		panel.focus({ preventScroll: true });
+		panel.scrollIntoView({ block: "nearest" });
+	}
+
+	function hideFeedback(form: HTMLFormElement): void {
+		const panel = form.querySelector<HTMLElement>(".respectify-feedback");
+		if (!panel) return;
+		panel.hidden = true;
+		panel.replaceChildren();
+		form.querySelector("textarea[name='body']")?.removeAttribute("aria-describedby");
+	}
+
+	async function runCheck(
+		url: string,
+		payload: Record<string, string | null>,
+	): Promise<CheckResult> {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+		try {
+			const response = await fetch(url, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+				body: JSON.stringify(payload),
+				signal: controller.signal,
+			});
+			if (!response.ok) return { action: "submit" };
+			return parseResult(await response.json());
+		} catch {
+			// Any failure means "post as usual": the server checks it again anyway.
+			return { action: "submit" };
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	function setUp(coach: HTMLElement): void {
+		const slug = coach.dataset.slug ?? "respectify";
+		const labels: Labels = JSON.parse(coach.dataset.labels ?? "{}");
+
+		// Capture phase, so this runs before EmDash's own submit handler.
+		document.addEventListener(
+			"submit",
+			(event) => {
+				const form = event.target;
+				if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-ec-comment-form")) return;
+				if (cleared.has(form)) {
+					cleared.delete(form);
+					return;
+				}
+
+				const match = ENDPOINT_RE.exec(form.dataset.endpoint ?? "");
+				const textarea = form.querySelector<HTMLTextAreaElement>("textarea[name='body']");
+				const body = textarea?.value.trim() ?? "";
+				const [, base, collection, contentId] = match ?? [];
+				if (base === undefined || !collection || !contentId || !body) return;
+
+				event.preventDefault();
+				event.stopImmediatePropagation();
+
+				const button = form.querySelector<HTMLButtonElement>(".ec-comment-form-submit");
+				const status = form.querySelector<HTMLElement>(".ec-comment-form-status");
+				const buttonText = button?.textContent ?? "";
+				if (button) button.disabled = true;
+				if (status) {
+					status.className = "ec-comment-form-status";
+					status.textContent = labels.checking;
+				}
+
+				const parentId = form.querySelector<HTMLInputElement>("input[name='parentId']")?.value;
+				void runCheck(`${base}/_emdash/api/plugins/${encodeURIComponent(slug)}/check`, {
+					collection: decodeURIComponent(collection),
+					contentId: decodeURIComponent(contentId),
+					parentId: parentId || null,
+					body,
+					revisionToken: revisionTokens.get(form) ?? null,
+				}).then((result) => {
+					if (button) {
+						button.disabled = false;
+						button.textContent = buttonText;
+					}
+					if (status) status.textContent = "";
+
+					if (result.action === "revise" && result.feedback) {
+						if (result.revisionToken) revisionTokens.set(form, result.revisionToken);
+						showFeedback(form, result.feedback, labels);
+						return;
+					}
+					revisionTokens.delete(form);
+					hideFeedback(form);
+					cleared.add(form);
+					form.requestSubmit();
+				});
+			},
+			true,
+		);
+	}
+
+	let ready = false;
+	customElements.define(
+		"respectify-coach",
+		class extends HTMLElement {
+			connectedCallback(): void {
+				// One listener serves every comment form on the page.
+				if (ready) return;
+				ready = true;
+				setUp(this);
+			}
+		},
+	);
+</script>
+
+<style is:global>
+	.respectify-feedback {
+		margin-top: var(--ec-form-gap, 0.75rem);
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--respectify-border, currentColor);
+		border-inline-start-width: 4px;
+		border-radius: 0.25rem;
+		background: var(--respectify-background, transparent);
+		color: var(--respectify-color, inherit);
+		font: inherit;
+	}
+
+	.respectify-feedback[hidden] {
+		display: none;
+	}
+
+	.respectify-feedback:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
+	}
+
+	.respectify-feedback > * {
+		margin-block: 0 0.5rem;
+	}
+
+	.respectify-feedback-heading {
+		font-weight: 600;
+	}
+
+	.respectify-feedback-items {
+		padding-inline-start: 1.25rem;
+	}
+
+	.respectify-feedback-item + .respectify-feedback-item {
+		margin-top: 0.5rem;
+	}
+
+	.respectify-feedback-item p {
+		margin-block: 0.25rem 0;
+	}
+
+	.respectify-feedback-quote {
+		font-style: italic;
+	}
+
+	.respectify-feedback-credit {
+		display: block;
+		margin-block: 0;
+		font-size: 0.8em;
+		text-align: end;
+		color: inherit;
+		opacity: 0.7;
+	}
+</style>
