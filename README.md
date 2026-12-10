@@ -145,7 +145,7 @@ Publishing needs an Atmosphere (AT Protocol) account that will own the plugin, a
    ```
 
 4. Watch the listing checks with the `emdash-plugin info ... --watch` command that `publish` prints.
-5. Publish the component to npm: set `"private": false` in `package.json`, then `npm publish --access public`.
+5. Publish the component to npm with `npm publish`. It type-checks, tests and builds first.
 
 For releases from GitHub Actions, run `pnpm exec emdash-plugin release setup`.
 

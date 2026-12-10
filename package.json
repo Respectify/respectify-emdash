@@ -1,10 +1,26 @@
 {
 	"name": "@respectify/emdash",
 	"version": "0.1.0",
-	"private": true,
 	"description": "Respectify comment coaching for EmDash CMS: tells commenters what is wrong and lets them revise before posting.",
 	"type": "module",
 	"license": "MIT",
+	"author": "Respectify",
+	"homepage": "https://github.com/Respectify/respectify-emdash#readme",
+	"bugs": {
+		"url": "https://github.com/Respectify/respectify-emdash/issues"
+	},
+	"keywords": [
+		"emdash",
+		"emdash-plugin",
+		"astro",
+		"respectify",
+		"comments",
+		"moderation",
+		"comment-coaching"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
 	"packageManager": "pnpm@11.9.0",
 	"main": "dist/index.mjs",
 	"exports": {
@@ -28,7 +44,8 @@
 		"test": "emdash-plugin validate && vitest run",
 		"bundle": "emdash-plugin bundle",
 		"login": "emdash-plugin login",
-		"publish": "emdash-plugin publish",
+		"registry:publish": "emdash-plugin publish",
+		"prepublishOnly": "npm run typecheck && npm run test && npm run build",
 		"release:setup": "emdash-plugin release setup"
 	},
 	"peerDependencies": {
