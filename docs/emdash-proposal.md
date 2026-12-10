@@ -39,7 +39,18 @@ The host would return the reason as `error.message` and name the plugin, as it d
 - A declarative comment-form extension: the plugin names a public route, and `CommentForm` calls it before submitting and renders a validated response (text, quoted text, list). No plugin JavaScript runs in the browser.
 - Item 1 on its own. With a rejection reason, no pre-check and no script are needed for the basic case.
 
-## 4. Smaller things
+## 4. A published comment does not appear until the page is reloaded
+
+This one is not about plugins; we noticed it while testing.
+
+**Today.** `CommentForm.astro` posts the comment with `fetch`, shows "Comment published" and clears the box. `Comments.astro` renders the list on the server and its only script handles reactions, so the new comment is missing until the next page load. A commenter who has just been told their comment was published cannot see it.
+
+**Proposal.** Either of:
+
+- When the response status is `approved`, have `CommentForm` add the comment to the list on the page, or reload the list.
+- Have `CommentForm` dispatch an event on success, for example `emdash:comment-created` with the comment's id and status, so a site or a component can refresh the list without depending on the form's markup.
+
+## 5. Smaller things
 
 - **Comment hooks need `users:read`.** A plugin that only reads `comment.body` still has to ask for access to commenter emails. A narrower capability, or a projection that omits personal fields, would let the consent screen say less.
 - **A plugin cannot tell whether it is the selected `comment:moderate` provider.** We tell the admin in text to change a setting when another provider is selected. A read-only `ctx.hooks.isSelected("comment:moderate")` would let the plugin adapt.
