@@ -132,10 +132,10 @@ pnpm run build
 
 ## Publish to the EmDash registry
 
-Publishing needs an Atmosphere (AT Protocol) account that will own the plugin, and a public GitHub repository.
+The plugin is published from the Atmosphere (AT Protocol) account pinned as `publisher` in `emdash-plugin.jsonc`. The CLI refuses to publish from any other account.
 
-1. Set `publisher` in `emdash-plugin.jsonc` to that account's handle or DID. It is a placeholder now.
-2. Push this repository to GitHub and add `"repo"` to the manifest.
+1. Bump `version` in `package.json`.
+2. Run `pnpm run test`.
 3. Run:
 
    ```sh

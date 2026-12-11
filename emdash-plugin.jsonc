@@ -2,12 +2,13 @@
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
 	"slug": "respectify",
-	// TODO before publishing: replace with the Atmosphere handle or DID that will own this plugin.
-	"publisher": "did:web:respectify.ai",
+	// The Atmosphere account that owns this plugin. Pinned by DID so a handle change cannot move it.
+	"publisher": "did:plc:wznmopgyhwp3p676wvfnrzje", // respectifyai.bsky.social
 
 	"license": "MIT",
 	"author": { "name": "Respectify", "url": "https://respectify.ai" },
-	"security": { "email": "security@respectify.ai" },
+	"security": { "email": "admin@respectify.ai" },
+	"repo": "https://github.com/Respectify/respectify-emdash",
 	"description": "Comment coaching: tells commenters what is wrong with a rude, off-topic or low-effort comment and lets them fix it before it posts.",
 
 	// Trust contract.
