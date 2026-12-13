@@ -153,3 +153,34 @@ describe("decide", () => {
 		]);
 	});
 });
+
+describe("quoted phrases", () => {
+	const quoted = (quote: string): string | undefined => {
+		const score: CommentScore = {
+			...CLEAN_SCORE,
+			exceeds_tolerance: true,
+			objectionable_phrases: [{ quote, explanation: "A direct insult.", suggestedRewrite: "" }],
+		};
+		return decide(result({ commentScore: score }), behaviour()).feedback?.items[0]?.quote;
+	};
+
+	it("removes quotation marks the API wraps around a phrase, since the page adds its own", () => {
+		expect(quoted('"clueless middle manager"')).toBe("clueless middle manager");
+		expect(quoted("“clueless middle manager”")).toBe("clueless middle manager");
+		expect(quoted("'clueless middle manager'")).toBe("clueless middle manager");
+		expect(quoted('  "This is the dumbest take I\'ve read all year."  ')).toBe(
+			"This is the dumbest take I've read all year.",
+		);
+	});
+
+	it("keeps quotation marks and apostrophes inside a phrase", () => {
+		expect(quoted('so-called "experts" like you')).toBe('so-called "experts" like you');
+		expect(quoted("you're all fools")).toBe("you're all fools");
+		expect(quoted('"experts" and "gurus"')).toBe('"experts" and "gurus"');
+		expect(quoted("idiots")).toBe("idiots");
+	});
+
+	it("drops a quote that is only quotation marks", () => {
+		expect(quoted('""')).toBeUndefined();
+	});
+});

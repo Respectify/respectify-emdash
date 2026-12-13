@@ -1,6 +1,6 @@
 {
 	"name": "@respectify/emdash",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Respectify comment coaching for EmDash CMS: tells commenters what is wrong and lets them revise before posting.",
 	"type": "module",
 	"license": "MIT",
@@ -33,6 +33,7 @@
 	},
 	"files": [
 		"dist",
+		"!dist/*.tar.gz",
 		"component",
 		"emdash-plugin.jsonc"
 	],

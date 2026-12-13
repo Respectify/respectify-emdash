@@ -9,6 +9,20 @@
 	"author": { "name": "Respectify", "url": "https://respectify.ai" },
 	"security": { "email": "admin@respectify.ai" },
 	"repo": "https://github.com/Respectify/respectify-emdash",
+
+	// Listing images. They live in ./images, not ./screenshots, so they stay out of the plugin bundle.
+	"release": {
+		"artifacts": {
+			"icon": { "file": "./images/icon.png" },
+			"screenshots": [
+				{ "file": "./images/1-feedback.png", "lang": "en" },
+				{ "file": "./images/2-revised.png", "lang": "en" },
+				{ "file": "./images/3-settings-account.png", "lang": "en" },
+				{ "file": "./images/4-strictness.png", "lang": "en" },
+				{ "file": "./images/5-widget.png", "lang": "en" }
+			]
+		}
+	},
 	"description": "Comment coaching: tells commenters what is wrong with a rude, off-topic or low-effort comment and lets them fix it before it posts.",
 
 	// Trust contract.

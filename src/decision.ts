@@ -41,10 +41,31 @@ function paragraphs(text: string): string[] {
 		.filter((part) => part.length > 0);
 }
 
+/** A double quotation mark, straight or curly. */
+const DOUBLE_QUOTE = /["\u201C\u201D]/;
+/** A phrase that both starts and ends with a quotation mark, straight or curly. */
+const WRAPPED_IN_QUOTES = /^["'“‘].*["'”’]$/s;
+
+/**
+ * Removes the quotation marks the API sometimes wraps around a phrase, since
+ * the page adds its own. Marks inside the phrase are kept.
+ */
+function unquote(text: string): string {
+	let phrase = text.trim();
+	while (WRAPPED_IN_QUOTES.test(phrase)) {
+		const inner = phrase.slice(1, -1);
+		// Double marks inside mean the outer ones belong to separate quoted pieces.
+		if (DOUBLE_QUOTE.test(inner) && DOUBLE_QUOTE.test(phrase.charAt(0))) break;
+		phrase = inner.trim();
+	}
+	return phrase;
+}
+
 function findingItems(findings: Finding[]): FeedbackItem[] {
 	return findings.map((finding) => {
 		const item: FeedbackItem = { paragraphs: paragraphs(finding.explanation) };
-		if (finding.quote) item.quote = finding.quote;
+		const quote = finding.quote ? unquote(finding.quote) : "";
+		if (quote) item.quote = quote;
 		if (finding.suggestedRewrite) item.suggestion = finding.suggestedRewrite;
 		return item;
 	});
