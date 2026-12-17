@@ -12,6 +12,8 @@
 
 	// Listing images. They live in ./images, not ./screenshots, so they stay out of the plugin bundle.
 	"release": {
+		// Matches the emdash peer dependency in package.json.
+		"requires": { "env:emdash": ">=1.0.0" },
 		"artifacts": {
 			"icon": { "file": "./images/icon.png" },
 			"screenshots": [
@@ -23,7 +25,18 @@
 			]
 		}
 	},
-	"description": "Comment coaching: tells commenters what is wrong with a rude, off-topic or low-effort comment and lets them fix it before it posts.",
+	// Listing profile. Published profiles are not replaced by later releases:
+	// after changing these, run `emdash-plugin update-package` (add --yes to write).
+	"name": "Respectify",
+	"description": "Comment coaching: shows commenters what is wrong with a rude, off-topic or low-effort comment and lets them fix it before it posts.",
+	"keywords": ["comments", "moderation", "ai", "spam", "civility"],
+	"sections": {
+		"description": { "file": "./docs/listing/description.md" },
+		"installation": { "file": "./docs/listing/installation.md" },
+		"faq": { "file": "./docs/listing/faq.md" },
+		"security": { "file": "./docs/listing/security.md" },
+		"changelog": { "file": "./docs/listing/changelog.md" }
+	},
 
 	// Trust contract.
 	// - network:request: calls the Respectify API, and only that host.
