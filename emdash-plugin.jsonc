@@ -16,10 +16,12 @@
 		"requires": { "env:emdash": ">=1.0.0" },
 		"artifacts": {
 			"icon": { "file": "./images/icon.png" },
+			// Listing versions of the raw captures in ./images, framed with a caption at 1600x1000.
+			"banner": { "file": "./images/listing/banner.png" },
 			"screenshots": [
-				{ "file": "./images/1-feedback.png", "lang": "en" },
-				{ "file": "./images/2-revised.png", "lang": "en" },
-				{ "file": "./images/3-settings-account.png", "lang": "en" },
+				{ "file": "./images/listing/1-feedback.png", "lang": "en" },
+				{ "file": "./images/listing/2-revised.png", "lang": "en" },
+				{ "file": "./images/listing/3-settings-account.png", "lang": "en" },
 				{ "file": "./images/4-strictness.png", "lang": "en" },
 				{ "file": "./images/5-widget.png", "lang": "en" }
 			]
