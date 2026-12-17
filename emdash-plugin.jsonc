@@ -3,7 +3,7 @@
 
 	"slug": "respectify",
 	// The Atmosphere account that owns this plugin. Pinned by DID so a handle change cannot move it.
-	"publisher": "did:plc:wznmopgyhwp3p676wvfnrzje", // respectifyai.bsky.social
+	"publisher": "did:plc:wznmopgyhwp3p676wvfnrzje", // respectify.ai on Bluesky
 
 	"license": "MIT",
 	"author": { "name": "Respectify", "url": "https://respectify.ai" },
